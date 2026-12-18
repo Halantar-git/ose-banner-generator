@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>OSE Banner — генератор обложек и иконок</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+    <header class="app-header">
+        <div class="app-title">OSE Banner</div>
+        <div class="app-subtitle">Обложки каналов, иконки клавиш Stream Deck и иконки приложения</div>
+    </header>
+
+    <canvas id="bannerCanvas" width="1920" height="480" style="width: 960px; height: 240px;"></canvas>
+    <div class="info" id="bannerInfo">Кликните по баннеру или по кнопке, чтобы скачать готовую обложку PNG (текущий размер задаётся полями «Ширина»/«Высота»)</div>
+
+    <div id="iconPreview" hidden>
+        <div class="icon-grid" id="iconGrid"></div>
+        <div class="info">Кликните по иконке, чтобы скачать её PNG. «Скачать всё PNG (ZIP)» сохранит иконки (оба состояния, @2x-копии) и заготовку manifest.json.</div>
+    </div>
+
+    <div id="appIconPreview" hidden>
+        <div class="app-icon-preview">
+            <canvas id="appIconCanvas" width="512" height="512"></canvas>
+            <div class="app-icon-sizes" id="appIconSizes"></div>
+        </div>
+        <div class="info">Один и тот же рисунок в разных размерах: Windows (.ico 16–256), macOS (.icns 16–1024) и Linux (PNG 16–512 плюс SVG).</div>
+    </div>
+
+    <div class="panel">
+        <div class="mode-switch">
+            <button type="button" class="mode-btn active" data-mode="banner">Баннер</button>
+            <button type="button" class="mode-btn" data-mode="icons">Иконки Stream Deck</button>
+            <button type="button" class="mode-btn" data-mode="appicon">Иконка приложения</button>
+        </div>
+
+        <div class="mode-wrap" id="bannerTop">
+            <div class="field wide">
+                <label for="bannerText">Надпись (Enter — новая строка)</label>
+                <textarea id="bannerText" rows="3">OPEN STREAM ENVIRONMENT</textarea>
+            </div>
+
+            <div class="field">
+                <label for="sizePreset">Готовый размер</label>
+                <select id="sizePreset">
+                    <option value="">— выбрать пресет —</option>
+                    <option value="boosty">Boosty баннер (1920×480)</option>
+                    <option value="twitch">Twitch баннер (1200×480)</option>
+                    <option value="youtube">YouTube баннер (2048×1152)</option>
+                    <option value="square">Квадрат / иконка (1080×1080)</option>
+                </select>
+            </div>
+
+            <div class="field">
+                <label for="bannerWidth">Ширина (px)</label>
+                <input type="number" id="bannerWidth" value="1920" min="200" max="4000" step="10">
+            </div>
+
+            <div class="field">
+                <label for="bannerHeight">Высота (px)</label>
+                <input type="number" id="bannerHeight" value="480" min="100" max="2000" step="10">
+            </div>
+
+            <div class="field">
+                <label for="fontSize">Размер шрифта (px)</label>
+                <input type="number" id="fontSize" value="72" min="20" max="140" step="1">
+            </div>
+
+            <div class="field">
+                <label for="letterSpacing">Межбуквенный интервал (px)</label>
+                <input type="number" id="letterSpacing" value="12" min="0" max="60" step="1">
+            </div>
+        </div>
+
+        <div class="mode-wrap" id="iconTop" hidden>
+            <div class="field wide">
+                <label for="iconLabels">Подписи клавиш (по одной на строку — каждая строка станет иконкой)</label>
+                <textarea id="iconLabels" rows="3">MIC
+CAM
+SCENE 1</textarea>
+            </div>
+
+            <div class="field">
+                <label for="iconPreset">Модель Stream Deck</label>
+                <select id="iconPreset">
+                    <option value="">— выбрать пресет —</option>
+                    <option value="72">Stream Deck / MK.2 (72×72)</option>
+                    <option value="80">Stream Deck Mini (80×80)</option>
+                    <option value="96">Stream Deck XL (96×96)</option>
+                    <option value="120">Stream Deck + (120×120)</option>
+                </select>
+            </div>
+
+            <div class="field">
+                <label for="iconSizePx">Размер иконки (px)</label>
+                <input type="number" id="iconSizePx" value="72" min="32" max="512" step="1">
+            </div>
+
+            <div class="field">
+                <label for="iconLetterSpacing">Межбуквенный интервал (% от размера)</label>
+                <input type="number" id="iconLetterSpacing" value="6" min="0" max="30" step="1">
+            </div>
+
+            <div class="field">
+                <label for="iconTextWidth">Ширина текста (% от размера)</label>
+                <input type="number" id="iconTextWidth" value="78" min="40" max="96" step="2">
+            </div>
+
+            <div class="field">
+                <label for="iconInset">Ширина боковых фигур (%)</label>
+                <input type="number" id="iconInset" value="20" min="0" max="45" step="1">
+            </div>
+
+            <div class="field">
+                <label for="iconPressed">Нажатое состояние клавиши</label>
+                <select id="iconPressed">
+                    <option value="invert">Инверсия цветов</option>
+                    <option value="bright">Подсветка фона и фигур</option>
+                    <option value="none">Не создавать</option>
+                </select>
+            </div>
+
+            <div class="field">
+                <label>PNG в удвоенном размере</label>
+                <label class="check-row" for="iconRetina">
+                    <input type="checkbox" id="iconRetina" checked>
+                    <span>Экспортировать @2x (для манифеста плагина)</span>
+                </label>
+            </div>
+        </div>
+
+        <div class="mode-wrap" id="appIconTop" hidden>
+            <div class="field">
+                <label for="appText">Подпись на иконке</label>
+                <input type="text" id="appText" value="OSE" maxlength="24">
+            </div>
+
+            <div class="field">
+                <label for="appName">Имя приложения (для файлов)</label>
+                <input type="text" id="appName" value="ose-banner" maxlength="40">
+            </div>
+
+            <div class="field">
+                <label for="appLetterSpacing">Межбуквенный интервал (% от размера)</label>
+                <input type="number" id="appLetterSpacing" value="6" min="0" max="30" step="1">
+            </div>
+
+            <div class="field">
+                <label for="appTextWidth">Ширина текста (% от размера)</label>
+                <input type="number" id="appTextWidth" value="78" min="40" max="96" step="2">
+            </div>
+
+            <div class="field">
+                <label for="appInset">Ширина боковых фигур (%)</label>
+                <input type="number" id="appInset" value="20" min="0" max="45" step="1">
+            </div>
+        </div>
+
+        <div class="field">
+            <label>Выравнивание текста</label>
+            <div class="align-group">
+                <button type="button" class="align-btn" data-align="left">Слева</button>
+                <button type="button" class="align-btn active" data-align="center">По центру</button>
+                <button type="button" class="align-btn" data-align="right">Справа</button>
+            </div>
+        </div>
+
+        <div class="field">
+            <label for="fontChoice">Шрифт</label>
+            <select id="fontChoice">
+                <option value="default">Roboto / Segoe UI</option>
+                <option value="impact">Условный (Impact)</option>
+                <option value="mono">Моноширинный</option>
+                <option value="serif">Классический (с засечками)</option>
+            </select>
+        </div>
+
+        <div class="field">
+            <label for="steepness">Наклон граней трапеции (%)</label>
+            <input type="range" id="steepness" value="5" min="0" max="15" step="1">
+            <span class="range-value" id="steepnessValue">5%</span>
+        </div>
+
+        <div class="field wide">
+            <div class="color-row">
+                <div class="field">
+                    <label for="colorBg">Фон (центр)</label>
+                    <input type="color" id="colorBg" value="#141218">
+                </div>
+                <div class="field">
+                    <label for="colorLeft">Левая фигура</label>
+                    <input type="color" id="colorLeft" value="#d0bcff">
+                </div>
+                <div class="field">
+                    <label for="colorRight">Правая фигура</label>
+                    <input type="color" id="colorRight" value="#efb8c8">
+                </div>
+                <div class="field">
+                    <label for="colorText">Цвет текста</label>
+                    <input type="color" id="colorText" value="#e6e1e5">
+                </div>
+            </div>
+        </div>
+
+        <div class="field wide">
+            <label for="schemeSelect">Цветовая схема</label>
+            <div class="preset-row">
+                <select id="schemeSelect">
+                    <option value="">— выбрать схему —</option>
+                    <optgroup label="Готовые" id="schemeBuiltinGroup"></optgroup>
+                    <optgroup label="Мои схемы" id="schemeCustomGroup" hidden></optgroup>
+                </select>
+                <button type="button" id="deleteSchemeBtn" class="secondary" disabled>Удалить</button>
+            </div>
+            <div class="preset-row">
+                <input type="text" id="schemeName" placeholder="Название своей схемы">
+                <button type="button" id="saveSchemeBtn" class="secondary">Сохранить схему</button>
+            </div>
+        </div>
+
+        <hr class="sep">
+
+        <div class="field wide">
+            <label>Свои пресеты (сохраняются в браузере)</label>
+            <div class="preset-row">
+                <input type="text" id="presetName" placeholder="Название пресета">
+                <button type="button" id="savePresetBtn" class="secondary">Сохранить</button>
+            </div>
+            <div class="preset-row">
+                <select id="presetSelect"><option value="">— сохранённые пресеты —</option></select>
+                <button type="button" id="loadPresetBtn" class="secondary">Загрузить</button>
+                <button type="button" id="deletePresetBtn" class="secondary">Удалить</button>
+            </div>
+        </div>
+
+        <div class="mode-wrap" id="bannerBottom">
+            <div class="actions">
+                <button id="resetBtn" class="secondary">Сбросить по умолчанию</button>
+                <button id="downloadSvgBtn" class="secondary">Скачать SVG</button>
+                <button id="downloadBtn">Скачать PNG</button>
+            </div>
+        </div>
+
+        <div class="mode-wrap" id="iconBottom" hidden>
+            <div class="actions">
+                <button type="button" id="resetIconsBtn" class="secondary">Сбросить иконки</button>
+                <button type="button" id="downloadIconsSvgBtn" class="secondary">Скачать всё SVG (ZIP)</button>
+                <button type="button" id="downloadIconsPngBtn">Скачать всё PNG (ZIP)</button>
+            </div>
+        </div>
+
+        <div class="mode-wrap" id="appIconBottom" hidden>
+            <div class="actions">
+                <button type="button" id="resetAppIconBtn" class="secondary">Сбросить иконку</button>
+                <button type="button" id="downloadAppIconsBtn">Скачать набор (ZIP)</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="ose-zip.js"></script>
+    <script src="ose-banner.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>

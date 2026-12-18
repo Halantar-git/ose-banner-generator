@@ -1,0 +1,9 @@
+{
+  "name": "ose-banner-generator",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Генератор обложек и иконок клавиш Stream Deck в стиле OSE",
+  "scripts": {
+    "test": "node tests/run.js"
+  }
+}
